@@ -14,4 +14,10 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it('matches job browsing with or without a trailing slash and job details separately',()=>{
+    const router=createRouter({routeTree,context:{queryClient:new QueryClient()}});
+    expect(router.matchRoutes('/jobs').at(-1)?.routeId).toBe('/jobs/');
+    expect(router.matchRoutes('/jobs/').at(-1)?.routeId).toBe('/jobs/');
+    expect(router.matchRoutes('/jobs/160628').at(-1)?.routeId).toBe('/jobs/$id');
+  });
 });

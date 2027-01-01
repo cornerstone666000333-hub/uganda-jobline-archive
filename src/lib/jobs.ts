@@ -1,11 +1,22 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 
-export type JobRow = [id: number, title: string, organization: string, location: string, date: string, categories: number[]];
+// TanStack parses unquoted numeric URL values as numbers; filters use string IDs.
+const stringFilter = z.union([z.string(), z.number()]).optional().transform(value => value === undefined ? undefined : String(value));
+export const jobSearchSchema = z.object({
+  q: z.string().optional(), category: stringFilter, location: z.string().optional(),
+  year: stringFilter, page: z.number().optional(), sort: z.string().optional(),
+});
+
+export type JobRow = [id: number, title: string, organization: string, location: string, date: string, categories: number[], closingDate?: string | null];
 export interface Job {
   id: number; title: string; organization: string | null; duty_station: string | null;
   published_at_utc: string; modified_at_utc: string; categories: string[]; url: string; excerpt: string;
   application_method?: string | null; application_url?: string | null; application_email?: string | null;
   closing_date: string | null; open_status: string;
+  closing_date_check_result?: string; closing_date_evidence?: string[];
+  datePosted?: string[]; validThrough?: string[];
+  closing_date_source_url?: string; closing_date_checked_at_utc?: string;
 }
 export interface Manifest {
   total: number; years: { year: string; count: number }[];
@@ -69,7 +80,11 @@ export function shortCategory(name: string) {
   return name.replace(/ Jobs in Uganda$/,'').replace('NGO - Non-Government Organisations','NGO & Non-profit').replace('Information Technology (IT) and Data','IT & Data');
 }
 export function formatDate(date: string) {
+  if (!date || !Number.isFinite(new Date(date).getTime())) return 'Not verified';
   return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date));
+}
+export function verifiedDeadline(job: Job) {
+  return job.closing_date_check_result === 'verified' && job.closing_date ? formatDate(job.closing_date) : 'Not verified';
 }
 export function initials(name: string) { return name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase() || 'FJ'; }
 export function safeURL(url?: string | null) {
