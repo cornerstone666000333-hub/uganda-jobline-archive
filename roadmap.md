@@ -1,3 +1,3 @@
 # Open tasks
 
-- Import The Ugandan Jobline home and four useful linked pages, then verify desktop and phone appearance and controls. Blocked: source capture returns Forbidden / Cloudflare HTTP 403; waiting on capture access or an owner-provided source export.
+- Export the complete publicly available Ugandan Jobline archive to a downloadable JSON file, preserving original dates and source links. Validate page coverage and unique listing count; the previous website-import request has been replaced by this file export.
