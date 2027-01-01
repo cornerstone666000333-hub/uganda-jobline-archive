@@ -1,3 +1,5 @@
 # Open tasks
 
-No open tasks. The complete archive export is saved and validated: 88,434 unique listings across 885 pages, with original dates and source links.
+- Fetch closing-date evidence from all 12,826 source listings posted in 2026, with resumable checkpoints.
+- Merge verified dates into a new full archive without changing older listings or the original file.
+- Validate counts, IDs, extracted dates, and unchanged older listings; attach the updated archive and results report.
