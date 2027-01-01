@@ -12,7 +12,7 @@ export interface Manifest {
   categories: { id: number; name: string; count: number }[];
   locations: { name: string; count: number }[]; firstDate: string; lastDate: string;
 }
-export interface Filters { q?: string; category?: string; location?: string; year?: string; page?: number; sort?: string }
+export interface Filters { q?: string | undefined; category?: string | undefined; location?: string | undefined; year?: string | undefined; page?: number | undefined; sort?: string | undefined }
 async function readJSON<T>(path: string): Promise<T> {
   const response = await fetch(`/data/jobs/${path}`);
   if (!response.ok) throw new Error('The job archive could not be loaded. Please try again.');
