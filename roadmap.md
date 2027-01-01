@@ -1,5 +1,7 @@
 # Open tasks
 
-- Fetch closing-date evidence from all 12,826 source listings posted in 2026, with resumable checkpoints.
-- Merge verified dates into a new full archive without changing older listings or the original file.
-- Validate counts, IDs, extracted dates, and unchanged older listings; attach the updated archive and results report.
+- Build and verify Fresh Jobs browsing, search, filtering, and job detail pages using the full static JSON archive.
+
+# Deferred requests
+
+- Complete the earlier 2026 closing-date backfill and merged export. This remix has the original archive but no saved closing-date checkpoints; collection awaits a separate resumption request. Fresh Jobs must not claim unverified closing dates.

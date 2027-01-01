@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Fresh Jobs architecture
+- Serve job data as static assets in public/data/jobs, never import the full archive into server modules; this keeps the archive out of Worker memory.
+- Generate year-based compact listing shards and ID-bucket detail shards with scripts/build-job-shards.py, preserving the input archive; the browser fetches only the required data and TanStack Query caches it per visit.
+- Store browsing filters and pagination in URL search parameters so filtered pages can be shared and restored.

@@ -1,0 +1,78 @@
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
+
+export type JobRow = [id: number, title: string, organization: string, location: string, date: string, categories: number[]];
+export interface Job {
+  id: number; title: string; organization: string | null; duty_station: string | null;
+  published_at_utc: string; modified_at_utc: string; categories: string[]; url: string; excerpt: string;
+  application_method?: string | null; application_url?: string | null; application_email?: string | null;
+  closing_date: string | null; open_status: string;
+}
+export interface Manifest {
+  total: number; years: { year: string; count: number }[];
+  categories: { id: number; name: string; count: number }[];
+  locations: { name: string; count: number }[]; firstDate: string; lastDate: string;
+}
+export interface Filters { q?: string; category?: string; location?: string; year?: string; page?: number; sort?: string }
+async function readJSON<T>(path: string): Promise<T> {
+  const response = await fetch(`/data/jobs/${path}`);
+  if (!response.ok) throw new Error('The job archive could not be loaded. Please try again.');
+  return response.json() as Promise<T>;
+}
+export const manifestOptions = queryOptions({ queryKey: ['job-manifest'], queryFn: () => readJSON<Manifest>('manifest.json'), staleTime: Infinity });
+export const yearOptions = (year: string) => queryOptions({ queryKey: ['job-year', year], queryFn: () => readJSON<JobRow[]>(`lists/${year}.json`), staleTime: Infinity });
+export function matchesJob(row: JobRow, filters: Filters): boolean {
+  if (filters.year && row[4].slice(0, 4) !== filters.year) return false;
+  if (filters.category && !row[5].includes(Number(filters.category))) return false;
+  if (filters.location && !row[3].toLowerCase().includes(filters.location.toLowerCase())) return false;
+  const words = (filters.q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const text = `${row[1]} ${row[2]} ${row[3]}`.toLowerCase();
+  return words.every(word => text.includes(word));
+}
+export function paginateJobs(rows: JobRow[], page: number, sort: string) {
+  const ordered = [...rows].sort((a,b) => sort === 'oldest' ? a[4].localeCompare(b[4]) || a[0]-b[0] : b[4].localeCompare(a[4]) || b[0]-a[0]);
+  const pages = Math.max(1, Math.ceil(rows.length / 15));
+  const safePage = Math.max(1, Math.min(pages, Math.floor(page) || 1));
+  return { items: ordered.slice((safePage-1)*15,safePage*15), total: rows.length, page: safePage, pages };
+}
+export const jobsOptions = (client: QueryClient, filters: Filters) => queryOptions({
+  queryKey: ['jobs', filters], staleTime: Infinity,
+  queryFn: async () => {
+    const manifest = await client.ensureQueryData(manifestOptions);
+    const filtered = !!(filters.q?.trim() || filters.category || filters.location || filters.year);
+    const page = Math.max(1, Math.min(Math.ceil(manifest.total / 15), Math.floor(filters.page || 1) || 1));
+    const years = manifest.years.filter(y => !filters.year || y.year === filters.year);
+    if (filters.sort === 'oldest') years.reverse();
+    let rows: JobRow[] = [];
+    const batchSize = filtered ? 3 : 1;
+    for (let i=0;i<years.length;i+=batchSize) {
+      const group = years.slice(i,i+batchSize);
+      const shards = await Promise.all(group.map(y => client.ensureQueryData(yearOptions(y.year))));
+      rows = rows.concat(...shards);
+      if (!filtered && rows.length >= page*15) break;
+    }
+    const results = paginateJobs(rows.filter(row => matchesJob(row, filters)), page, filters.sort || 'newest');
+    return !filtered ? { ...results, total: manifest.total, pages: Math.ceil(manifest.total/15) } : results;
+  },
+});
+export const jobOptions = (id: string) => queryOptions({
+  queryKey: ['job',id], staleTime: Infinity,
+  queryFn: async () => {
+    if (!/^\d+$/.test(id) || Number(id) < 1 || Number(id) > 1000000) return null;
+    const response = await fetch(`/data/jobs/details/${Math.floor(Number(id)/500)}.json`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('This job could not be loaded. Please try again.');
+    const records = await response.json() as Record<string,Job>;
+    return records[id] ?? null;
+  },
+});
+export function shortCategory(name: string) {
+  return name.replace(/ Jobs in Uganda$/,'').replace('NGO - Non-Government Organisations','NGO & Non-profit').replace('Information Technology (IT) and Data','IT & Data');
+}
+export function formatDate(date: string) {
+  return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date));
+}
+export function initials(name: string) { return name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase() || 'FJ'; }
+export function safeURL(url?: string | null) {
+  if (!url) return undefined;
+  try { const u = new URL(url); return ['https:','http:'].includes(u.protocol) ? u.href : undefined; } catch { return undefined; }
+}
